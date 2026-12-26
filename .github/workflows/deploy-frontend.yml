@@ -3,7 +3,12 @@ name: Deploy Frontend
 on:
   push:
     branches: [main]
-    paths: ['frontend/**']
+    paths: ['frontend/**', '.github/workflows/deploy-frontend.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: true
 
 env:
   REGION: us-central1
@@ -11,7 +16,13 @@ env:
   REPO: portfolio
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    with:
+      target: frontend
+
   deploy:
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -30,11 +41,17 @@ jobs:
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
-      - name: Build and push image
-        run: |
-          IMAGE=${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPO }}/${{ env.SERVICE }}:${{ github.sha }}
-          docker build --build-arg VITE_API_URL=${{ secrets.VITE_API_URL }} -t $IMAGE frontend/
-          docker push $IMAGE
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image (cached)
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          build-args: VITE_API_URL=${{ secrets.VITE_API_URL }}
+          tags: ${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPO }}/${{ env.SERVICE }}:${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
 
       - uses: google-github-actions/deploy-cloudrun@v2
         with:
