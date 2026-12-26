@@ -27,4 +27,15 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "scalar-fastapi>=1.5.0",
     "pymongo>=4.12.1",
+    "prophet>=1.6.0",
+    "pandas>=3.1.2",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

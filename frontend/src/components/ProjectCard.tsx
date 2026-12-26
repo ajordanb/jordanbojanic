@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router'
+import { ArrowRight } from 'lucide-react'
 import type { Project } from '@/data/portfolio'
 import { Pill } from './Pill'
 
@@ -8,12 +10,21 @@ export function ProjectCard({ project }: { project: Project }) {
       <p className="text-sm leading-relaxed text-muted-foreground">
         {project.description}
       </p>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {project.tags.map((tag) => (
           <Pill key={tag} variant="tag">
             {tag}
           </Pill>
         ))}
+        {project.href && (
+          <Link
+            to={project.href}
+            className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            Try it
+            <ArrowRight className="size-3.5" />
+          </Link>
+        )}
       </div>
     </div>
   )

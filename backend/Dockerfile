@@ -12,7 +12,7 @@ WORKDIR /app
 
 # Dependencies first for layer caching
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-cache --no-install-project
+RUN uv sync --frozen --no-cache --no-install-project --no-dev
 
 COPY . .
 

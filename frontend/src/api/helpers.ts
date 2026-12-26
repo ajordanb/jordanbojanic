@@ -221,7 +221,17 @@ async function _publicPost<T = unknown>(
   return _parsePublicResponse<T>(response);
 }
 
+async function _publicMultipartPost<T = unknown>(
+  url: string,
+  body: FormData,
+): Promise<T> {
+  // No Content-Type header: the browser sets the multipart boundary itself.
+  const response = await fetch(_buildUrl(url), { method: 'POST', body });
+  return _parsePublicResponse<T>(response);
+}
+
 export {
+  _publicMultipartPost,
   _formPostRequest,
   _jsonPostRequest,
   decodeToken,

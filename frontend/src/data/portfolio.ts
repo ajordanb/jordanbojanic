@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import type { LinkProps } from '@tanstack/react-router'
 import { Github, Linkedin, BookOpen, Globe } from 'lucide-react'
 
 export const profile = {
@@ -36,9 +37,18 @@ export interface Project {
   title: string
   description: string
   tags: string[]
+  /** In-site page where visitors can try the project */
+  href?: LinkProps['to']
 }
 
 export const projects: Project[] = [
+  {
+    title: 'Sales Forecaster',
+    description:
+      'A free tool for small business owners: upload past daily sales and get 7, 14 and 31 day forecasts per product, with likely ranges.',
+    tags: ['Prophet', 'Python', 'FastAPI', 'React'],
+    href: '/tools/forecast',
+  },
   {
     title: 'Integration Platform',
     description:
