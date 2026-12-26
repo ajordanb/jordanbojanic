@@ -40,10 +40,17 @@ export interface HorizonTotal {
   upper: number
 }
 
+/** values[d][k] = quantile levels[k] of total demand over days 1..d+1 */
+export interface CumulativeDemand {
+  levels: Array<number>
+  values: Array<Array<number>>
+}
+
 export interface MetricForecast {
   history: Array<SeriesPoint>
   forecast: Array<ForecastPoint>
   totals: Array<HorizonTotal>
+  cumulative: CumulativeDemand | null
 }
 
 export interface ProductForecast {
@@ -72,3 +79,26 @@ export interface ForecastResult {
 }
 
 export type Metric = 'units' | 'revenue'
+
+export interface InventoryRow {
+  product: string
+  on_hand: number | null
+  on_order: number
+  lead_time_days: number
+  pack_size: number
+  status: 'now' | 'soon' | 'ok' | 'unknown'
+  days_of_cover: number | null
+  reorder_point: number
+  safety_stock: number
+  stockout_risk: string
+  suggested_order: number | null
+  order_up_to: number | null
+}
+
+export interface InventorySummary {
+  service_level: number
+  review_days: number
+  demand_change_pct: number
+  extra_lead_days: number
+  rows: Array<InventoryRow>
+}

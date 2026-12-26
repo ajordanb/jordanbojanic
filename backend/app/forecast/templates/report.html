@@ -101,6 +101,48 @@
     {% endif %}
   </section>
 
+  {% if inventory and inventory.rows %}
+  <section>
+    <h2>Stock plan</h2>
+    <p class="muted small">
+      Aiming to avoid running out {{ (inventory.service_level * 100) | round | int }}% of the time, ordering every {{ inventory.review_days }} days.
+      {% if inventory.demand_change_pct or inventory.extra_lead_days %}
+      <strong>Scenario:</strong> {{ "{:+g}".format(inventory.demand_change_pct) }}% demand, +{{ inventory.extra_lead_days }} days supplier delay.
+      {% endif %}
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th><th>Status</th>
+          <th class="num">In stock</th><th class="num">Lasts</th><th class="num">Lead time</th>
+          <th class="num">Reorder at</th><th class="num">Safety stock</th><th class="num">Risk of running out</th><th class="num">Order now</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in inventory.rows %}
+        {% set mark, color = status_marks[r.status] %}
+        <tr>
+          <td>{{ r.product }}</td>
+          <td style="white-space:nowrap"><span aria-hidden="true" style="color: {{ color }}">{{ mark }}</span> {{ status_labels[r.status] }}</td>
+          <td class="num">{% if r.on_hand is not none %}{{ fmt_value(r.on_hand, "units") }}{% if r.on_order %}<span class="range">+{{ fmt_value(r.on_order, "units") }} on order</span>{% endif %}{% else %}–{% endif %}</td>
+          <td class="num">{% if r.on_hand is none %}–{% elif r.days_of_cover is none %}31+ days{% else %}{{ r.days_of_cover }} days{% endif %}</td>
+          <td class="num">{{ r.lead_time_days }} days</td>
+          <td class="num">{{ fmt_value(r.reorder_point, "units") }}</td>
+          <td class="num">{{ fmt_value(r.safety_stock, "units") }}</td>
+          <td class="num">{{ r.stockout_risk if r.on_hand is not none else "–" }}</td>
+          <td class="num"><strong>{% if r.status in ("now", "soon") and r.suggested_order is not none %}{{ fmt_value(r.suggested_order, "units") }}{% if r.pack_size > 1 %}<span class="range">packs of {{ r.pack_size }}</span>{% endif %}{% else %}–{% endif %}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small" style="margin-top:10px">
+      Reorder at: stock level that covers expected demand during the lead time plus safety stock.
+      Risk of running out: chance demand beats current stock before an order placed today arrives.
+      Based on past sales, which can understate demand on days you sold out.
+    </p>
+  </section>
+  {% endif %}
+
   {% for p in products %}
   <section id="product-{{ loop.index }}">
     <h2>{{ p.name }}</h2>

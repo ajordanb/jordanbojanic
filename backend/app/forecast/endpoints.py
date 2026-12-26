@@ -6,7 +6,7 @@ from fastapi.concurrency import run_in_threadpool
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from app.forecast.model import ColumnMapping, ColumnsPreview, ForecastResult
+from app.forecast.model import ColumnMapping, ColumnsPreview, ForecastResult, ReportRequest
 from app.forecast.parsing import MAX_FILE_BYTES, preview_columns, read_csv
 from app.forecast.report import render_report, report_filename
 from app.forecast.service import HISTORY_DAYS_RETURNED, MAX_HORIZON, MAX_PRODUCTS, run_forecast
@@ -69,13 +69,18 @@ def _check_report_size(result: ForecastResult) -> None:
         or len(result.products) > MAX_PRODUCTS
         or len(result.skipped) > 10_000
         or any(len(s.history) > HISTORY_DAYS_RETURNED or len(s.forecast) > MAX_HORIZON for s in series)
+        or (isinstance(result, ReportRequest) and result.inventory and len(result.inventory.rows) > MAX_PRODUCTS)
+        or any(
+            s.cumulative and (len(s.cumulative.values) > MAX_HORIZON or len(s.cumulative.levels) > 50)
+            for s in series
+        )
     ):
         raise HTTPException(status_code=422, detail="That doesn't look like a forecast from this tool.")
 
 
 @forecast_router.post("/report", response_class=HTMLResponse)
 @limiter.limit("20/minute")
-async def download_report(request: Request, result: ForecastResult) -> HTMLResponse:
+async def download_report(request: Request, result: ReportRequest) -> HTMLResponse:
     """Render a forecast (as returned by POST /forecast) into a self-contained HTML file."""
     _check_report_size(result)
     html = await run_in_threadpool(render_report, result)

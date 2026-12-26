@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { _publicMultipartPost } from '@/api/helpers'
 import { getAPIURL } from '@/api/apiUrl'
-import type { ColumnMapping, ColumnsPreview, ForecastResult } from './model'
+import type { ColumnMapping, ColumnsPreview, ForecastResult, InventorySummary } from './model'
 
 export function usePreviewColumns() {
   return useMutation({
@@ -30,11 +30,11 @@ export function useRunForecast() {
 /** Ask the backend to render the forecast as HTML, then save it as a file. */
 export function useDownloadReport() {
   return useMutation({
-    mutationFn: async (result: ForecastResult) => {
+    mutationFn: async ({ result, inventory }: { result: ForecastResult; inventory: InventorySummary | null }) => {
       const response = await fetch(`${getAPIURL()}forecast/report`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(result),
+        body: JSON.stringify({ ...result, inventory }),
       })
       if (!response.ok) throw new Error(`Couldn't build the report (status ${response.status}).`)
       const filename =

@@ -51,3 +51,38 @@ def test_report_endpoint_rejects_oversized_payload(result):
     body["products"][0]["units"]["history"] *= 10
     r = client.post("/forecast/report", json=body)
     assert r.status_code == 422
+
+
+def _inventory(products):
+    return {
+        "service_level": 0.95, "review_days": 7, "demand_change_pct": 20, "extra_lead_days": 2,
+        "rows": [
+            {"product": products[0], "on_hand": 150, "on_order": 0, "lead_time_days": 5, "pack_size": 12,
+             "status": "now", "days_of_cover": 3, "reorder_point": 299, "safety_stock": 26,
+             "stockout_risk": "over 95%", "suggested_order": 540, "order_up_to": 682},
+            {"product": products[1], "lead_time_days": 5, "status": "unknown",
+             "reorder_point": 120, "safety_stock": 10, "stockout_risk": "—"},
+        ],
+    }
+
+
+def test_report_includes_stock_plan(result):
+    body = result.model_dump(mode="json") | {"inventory": _inventory([p.product for p in result.products])}
+    r = client.post("/forecast/report", json=body)
+    assert r.status_code == 200
+    html = r.text
+    assert "Stock plan" in html and "Order now" in html and "No stock entered" in html
+    assert "+20% demand, +2 days supplier delay" in html
+    assert "packs of 12" in html
+
+
+def test_report_without_inventory_has_no_stock_plan(result):
+    html = client.post("/forecast/report", json=result.model_dump(mode="json")).text
+    assert "Stock plan" not in html
+
+
+def test_report_rejects_bad_inventory(result):
+    inv = _inventory([p.product for p in result.products])
+    inv["rows"][0]["status"] = "<b>bad</b>"
+    r = client.post("/forecast/report", json=result.model_dump(mode="json") | {"inventory": inv})
+    assert r.status_code == 422

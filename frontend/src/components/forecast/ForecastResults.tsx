@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { ForecastChart } from './ForecastChart'
+import { InventoryPlanner, initialInventoryState, inventorySummary, usePlans } from './InventoryPlanner'
+import type { InventoryState } from './InventoryPlanner'
 import { formatLongDay, formatRange, formatValue } from './format'
 
 interface Props {
@@ -19,6 +21,8 @@ export function ForecastResults({ result, onReset }: Props) {
   const [metric, setMetric] = useState<Metric>('units')
   const [showDaily, setShowDaily] = useState(false)
   const downloadReport = useDownloadReport()
+  const [inventory, setInventory] = useState<InventoryState>(() => initialInventoryState(result.products))
+  const plans = usePlans(result.products, inventory)
 
   const hasRevenue = result.products.some((p) => p.revenue)
   const product = result.products.find((p) => p.product === productName) ?? result.products[0]
@@ -38,7 +42,7 @@ export function ForecastResults({ result, onReset }: Props) {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => downloadReport.mutate(result)} disabled={downloadReport.isPending}>
+            <Button size="sm" onClick={() => downloadReport.mutate({ result, inventory: inventorySummary(result.products, inventory, plans) })} disabled={downloadReport.isPending}>
               {downloadReport.isPending ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
               Download report
             </Button>
@@ -161,6 +165,16 @@ export function ForecastResults({ result, onReset }: Props) {
           </div>
         </div>
       )}
+
+      <div className="border-t border-border/50 pt-8">
+        <InventoryPlanner
+          products={result.products}
+          selected={product.product}
+          onSelect={setProductName}
+          state={inventory}
+          onChange={setInventory}
+        />
+      </div>
 
       {result.skipped.length > 0 && (
         <div className="space-y-1">

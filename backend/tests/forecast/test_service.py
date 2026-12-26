@@ -67,3 +67,20 @@ def test_weekly_totals_are_rejected():
     with pytest.raises(HTTPException) as exc:
         run_forecast(read_csv(raw), ColumnMapping(date="Date", quantity="Qty"))
     assert "weekly" in exc.value.detail
+
+
+def test_cumulative_demand_quantiles(sales_csv):
+    coffee = run_forecast(read_csv(sales_csv), MAPPING).products[0]
+    cum = coffee.units.cumulative
+    assert cum is not None and coffee.revenue.cumulative is None  # units only
+    assert len(cum.values) == MAX_HORIZON and all(len(row) == len(cum.levels) for row in cum.values)
+    # Non-decreasing across levels (each day) and across days (each level).
+    for row in cum.values:
+        assert row == sorted(row)
+    for k in range(len(cum.levels)):
+        column = [row[k] for row in cum.values]
+        assert column == sorted(column)
+    # The median of 31-day demand sits inside the 31-day total's likely range.
+    median_31 = cum.values[-1][cum.levels.index(0.5)]
+    total_31 = coffee.units.totals[-1]
+    assert total_31.lower <= median_31 <= total_31.upper

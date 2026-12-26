@@ -6,7 +6,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup, escape
 
-from app.forecast.model import ForecastResult, MetricForecast
+from app.forecast.model import ForecastResult, MetricForecast, ReportRequest
 
 # Same validated series color as the web chart (passes lightness, chroma and
 # >= 3:1 contrast on the report's white surface).
@@ -129,7 +129,12 @@ def chart_svg(series: MetricForecast, metric: str, title: str) -> Markup:
     return Markup("".join(parts))
 
 
-def render_report(result: ForecastResult) -> str:
+STATUS_LABELS = {"now": "Order now", "soon": "Order soon", "ok": "OK", "unknown": "No stock entered"}
+# Fixed status palette (dataviz guide); always paired with an icon character and a label.
+STATUS_MARKS = {"now": ("●", "#dc3c3d"), "soon": ("◐", "#fbb315"), "ok": ("✓", "#0aac23"), "unknown": ("–", AXIS_TEXT)}
+
+
+def render_report(result: ForecastResult | ReportRequest) -> str:
     has_revenue = any(p.revenue for p in result.products)
     products = []
     for p in result.products:
@@ -161,6 +166,9 @@ def render_report(result: ForecastResult) -> str:
         fmt_value=fmt_value,
         fmt_range=fmt_range,
         fmt_long_day=fmt_long_day,
+        inventory=getattr(result, "inventory", None),
+        status_labels=STATUS_LABELS,
+        status_marks=STATUS_MARKS,
     )
 
 

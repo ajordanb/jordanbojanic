@@ -9,6 +9,7 @@ from loguru import logger
 
 from app.forecast.model import (
     ColumnMapping,
+    CumulativeDemand,
     ForecastPoint,
     ForecastResult,
     HorizonTotal,
@@ -28,6 +29,8 @@ YEARLY_SEASONALITY_DAYS = 730
 HISTORY_DAYS_RETURNED = 180
 INTERVAL_WIDTH = 0.8
 UNCERTAINTY_SAMPLES = 500
+# Quantile grid for cumulative demand; dense in the upper tail where service levels live.
+CUMULATIVE_LEVELS = (0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.98, 0.99)
 
 # Prophet/cmdstanpy log every fit at INFO; keep the API logs readable.
 for _name in ("prophet", "cmdstanpy"):
@@ -66,7 +69,14 @@ def _prophet_forecast(series: pd.Series, future: pd.DatetimeIndex) -> tuple[np.n
     return point, samples
 
 
-def forecast_series(series: pd.Series) -> MetricForecast:
+def _cumulative_quantiles(samples: np.ndarray) -> CumulativeDemand:
+    cumulative = np.cumsum(samples, axis=0)  # (days, samples): demand through each day
+    q = np.quantile(cumulative, CUMULATIVE_LEVELS, axis=1).T  # (days, levels)
+    q = np.maximum.accumulate(q, axis=1)  # guard against float noise breaking monotonicity
+    return CumulativeDemand(levels=list(CUMULATIVE_LEVELS), values=np.round(q, 2).tolist())
+
+
+def forecast_series(series: pd.Series, with_cumulative: bool = False) -> MetricForecast:
     """Forecast one daily series MAX_HORIZON days past its last date."""
     future = pd.date_range(series.index.max() + timedelta(days=1), periods=MAX_HORIZON, freq="D")
 
@@ -102,6 +112,7 @@ def forecast_series(series: pd.Series) -> MetricForecast:
             for d, p, lo, hi in zip(future, point, lower, upper)
         ],
         totals=totals,
+        cumulative=_cumulative_quantiles(samples) if with_cumulative else None,
     )
 
 
@@ -146,7 +157,7 @@ def build_forecast(prepared: PreparedData) -> ForecastResult:
             continue
 
         try:
-            units_fc = forecast_series(units)
+            units_fc = forecast_series(units, with_cumulative=True)
             revenue_fc = None
             if prepared.has_revenue:
                 revenue_fc = forecast_series(_series_for(daily, product, "revenue", end))
