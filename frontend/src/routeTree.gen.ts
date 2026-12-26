@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ToolsForecastRouteImport } from './routes/tools/forecast'
 import { Route as ConversationsVerifyRouteImport } from './routes/conversations/verify'
 import { Route as ConversationsMeRouteImport } from './routes/conversations/me'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
@@ -32,6 +33,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsForecastRoute = ToolsForecastRouteImport.update({
+  id: '/tools/forecast',
+  path: '/tools/forecast',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConversationsVerifyRoute = ConversationsVerifyRouteImport.update({
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/conversations/me': typeof ConversationsMeRoute
   '/conversations/verify': typeof ConversationsVerifyRoute
+  '/tools/forecast': typeof ToolsForecastRoute
   '/admin/messages': typeof AuthenticatedAdminMessagesRouteWithChildren
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/messages/$messageId': typeof AuthenticatedAdminMessagesMessageIdRoute
@@ -90,6 +97,7 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/conversations/me': typeof ConversationsMeRoute
   '/conversations/verify': typeof ConversationsVerifyRoute
+  '/tools/forecast': typeof ToolsForecastRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/messages/$messageId': typeof AuthenticatedAdminMessagesMessageIdRoute
   '/admin/messages': typeof AuthenticatedAdminMessagesIndexRoute
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/admin/login': typeof AdminLoginRoute
   '/conversations/me': typeof ConversationsMeRoute
   '/conversations/verify': typeof ConversationsVerifyRoute
+  '/tools/forecast': typeof ToolsForecastRoute
   '/_authenticated/admin/messages': typeof AuthenticatedAdminMessagesRouteWithChildren
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/messages/$messageId': typeof AuthenticatedAdminMessagesMessageIdRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/conversations/me'
     | '/conversations/verify'
+    | '/tools/forecast'
     | '/admin/messages'
     | '/admin/'
     | '/admin/messages/$messageId'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/conversations/me'
     | '/conversations/verify'
+    | '/tools/forecast'
     | '/admin'
     | '/admin/messages/$messageId'
     | '/admin/messages'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/conversations/me'
     | '/conversations/verify'
+    | '/tools/forecast'
     | '/_authenticated/admin/messages'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/messages/$messageId'
@@ -150,6 +162,7 @@ export interface RootRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   ConversationsMeRoute: typeof ConversationsMeRoute
   ConversationsVerifyRoute: typeof ConversationsVerifyRoute
+  ToolsForecastRoute: typeof ToolsForecastRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -173,6 +186,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/forecast': {
+      id: '/tools/forecast'
+      path: '/tools/forecast'
+      fullPath: '/tools/forecast'
+      preLoaderRoute: typeof ToolsForecastRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/conversations/verify': {
@@ -265,6 +285,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   ConversationsMeRoute: ConversationsMeRoute,
   ConversationsVerifyRoute: ConversationsVerifyRoute,
+  ToolsForecastRoute: ToolsForecastRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

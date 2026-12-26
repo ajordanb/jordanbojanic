@@ -26,6 +26,8 @@ jobs:
       - run: uv sync --frozen
       - name: Import check
         run: uv run python -c "import app.main"
+      - name: Tests
+        run: uv run pytest -q -p no:warnings
 
   frontend:
     if: ${{ inputs.target == '' || inputs.target == 'all' || inputs.target == 'frontend' }}
